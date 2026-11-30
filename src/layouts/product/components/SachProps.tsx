@@ -99,7 +99,7 @@ const SachProps: React.FC<SachPropsInterface> = (props) => {
               )}
             </div>
 
-            <div className="col-6 text-end">
+            <div className="col-6 text-end d-flex justify-content-end gap-2">
               <a href="#" className="btn btn-secondary btn-block me-3">
                 <i className="fas fa-heart"></i>
               </a>
