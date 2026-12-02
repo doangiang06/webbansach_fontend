@@ -11,6 +11,7 @@
     "@types/node": "^16.18.126",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "jwt-decode": "^4.0.0",
     "react": "^19.3.1",
     "react-bootstrap-icons": "^1.11.6",
     "react-dom": "^19.3.1",
