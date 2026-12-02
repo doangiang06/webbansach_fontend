@@ -10,6 +10,8 @@ import DangKyNguoiDung from "./layouts/user/DangKyNguoiDung";
 import KichHoatTaiKhoan from "./layouts/user/KichHoatTaiKhoan";
 import DangNhap from "./layouts/user/DangNhap";
 import Test from "./layouts/user/Test";
+import SachForm from "./layouts/admin/SachForm";
+import SachFrom_ADMIN from "./layouts/admin/SachForm";
 
 function App() {
   const [tuKhoaTimKiem, setTuKhoaTimKiem] = useState("");
@@ -40,6 +42,7 @@ function App() {
           />
           <Route path="/dang-nhap" element={<DangNhap />} />
           <Route path="/test" element={<Test />} />
+          <Route path="/admin/them-sach" element={<SachFrom_ADMIN />} />
         </Routes>
         <Footer />
       </BrowserRouter>
