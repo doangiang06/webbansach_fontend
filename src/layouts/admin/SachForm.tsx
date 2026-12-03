@@ -1,12 +1,13 @@
-import React, { ChangeEvent, FormEvent, useState } from "react";
+import React, { FormEvent, useEffect, useState } from "react";
 import RequireAdmin from "./RequireAdmin";
+import { TheLoaiModel } from "../../models/TheLoaiModel"; // Đảm bảo đường dẫn này đúng
 
 const SachForm: React.FC = () => {
   const [sach, setSach] = useState({
     maSach: 0,
     tenSach: "",
     giaBan: 0,
-    giaNiemYiet: 0,
+    giaNiemYet: 0, // Đã sửa lại chính tả cho giống Backend
     moTa: "",
     soLuong: 0,
     tenTacGia: "",
@@ -14,33 +15,56 @@ const SachForm: React.FC = () => {
     trungBinhXepHang: 0,
   });
 
+  // --- STATE CHO THỂ LOẠI ---
+  const [tatCaTheLoai, setTatCaTheLoai] = useState<TheLoaiModel[]>([]);
+  const [theLoaiDuocChon, setTheLoaiDuocChon] = useState<number[]>([]);
+
+  // Load danh sách thể loại từ DB khi mở form
+  useEffect(() => {
+    fetch("http://localhost:8080/the-loai")
+      .then((res) => res.json())
+      .then((data) => setTatCaTheLoai(data))
+      .catch((err) => console.error("Lỗi lấy thể loại:", err));
+  }, []);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const token = localStorage.getItem("token"); // bân đăng nhâp  lưu token sau khi đnagw hập vào localStorge tồi
+    const token = localStorage.getItem("token");
+
+    // Tạo payload bao gồm cả thông tin sách và mảng thể loại đã chọn
+    const payload = {
+      ...sach,
+      // Map mảng ID thành mảng Object đúng chuẩn Entity TheLoai bên Backend
+      danhSachTheLoai: theLoaiDuocChon.map((id) => ({ maTheLoai: id })),
+    };
+
     fetch("http://localhost:8080/sach", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`, // Gửi token trong header Authorization
+        Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(sach),
-    }).then((response) => {
+      body: JSON.stringify(payload), // Gửi payload mới
+    }).then(async (response) => {
       if (response.ok) {
         alert("Thêm sách thành công!");
+        // Reset form
         setSach({
           maSach: 0,
           tenSach: "",
           giaBan: 0,
-          giaNiemYiet: 0,
+          giaNiemYet: 0,
           moTa: "",
           soLuong: 0,
           tenTacGia: "",
           isbn: "",
           trungBinhXepHang: 0,
         });
+        setTheLoaiDuocChon([]); // Bỏ tích tất cả thể loại
       } else {
-        alert("Có lỗi xảy ra khi thêm sách!");
+        const errorText = await response.text();
+        alert("Có lỗi xảy ra: " + errorText);
       }
     });
   };
@@ -102,11 +126,11 @@ const SachForm: React.FC = () => {
                 <input
                   type="number"
                   className="form-control"
-                  value={sach.giaNiemYiet}
+                  value={sach.giaNiemYet}
                   onChange={(e) =>
                     setSach({
                       ...sach,
-                      giaNiemYiet: e.target.value
+                      giaNiemYet: e.target.value
                         ? parseFloat(e.target.value)
                         : 0,
                     })
@@ -157,6 +181,47 @@ const SachForm: React.FC = () => {
                 />
               </div>
 
+              {/* === PHẦN CHỌN THỂ LOẠI MỚI === */}
+              <div className="col-12 mb-3">
+                <label className="form-label fw-bold">
+                  Thể loại sách (Chọn 1 hoặc nhiều)
+                </label>
+                <div className="d-flex flex-wrap gap-4 p-3 border rounded bg-light">
+                  {tatCaTheLoai.length === 0 ? (
+                    <span className="text-muted">Đang tải thể loại...</span>
+                  ) : (
+                    tatCaTheLoai.map((tl) => (
+                      <div key={tl.maTheLoai} className="form-check">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          id={`theloai-${tl.maTheLoai}`}
+                          value={tl.maTheLoai}
+                          checked={theLoaiDuocChon.includes(tl.maTheLoai)}
+                          onChange={(e) => {
+                            const maTL = Number(e.target.value);
+                            if (e.target.checked) {
+                              setTheLoaiDuocChon([...theLoaiDuocChon, maTL]);
+                            } else {
+                              setTheLoaiDuocChon(
+                                theLoaiDuocChon.filter((id) => id !== maTL),
+                              );
+                            }
+                          }}
+                        />
+                        <label
+                          className="form-check-label"
+                          htmlFor={`theloai-${tl.maTheLoai}`}
+                        >
+                          {tl.tenTheLoai}
+                        </label>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+              {/* =============================== */}
+
               <div className="col-12 mb-4">
                 <label className="form-label">Mô tả</label>
                 <textarea
@@ -172,7 +237,6 @@ const SachForm: React.FC = () => {
               <button type="reset" className="btn btn-outline-secondary">
                 Làm mới
               </button>
-
               <button type="submit" className="btn btn-primary px-4">
                 Lưu sách
               </button>
@@ -183,5 +247,6 @@ const SachForm: React.FC = () => {
     </div>
   );
 };
+
 const SachFrom_ADMIN = RequireAdmin(SachForm);
 export default SachFrom_ADMIN;

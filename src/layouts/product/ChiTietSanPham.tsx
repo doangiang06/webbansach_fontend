@@ -1,40 +1,43 @@
 import React, { useEffect, useState } from "react";
-
 import { Link, useParams } from "react-router-dom";
 import SachModel from "../../models/SachModel";
 import { laySachTheoMaSach } from "../../api/SachAPI";
-import { error } from "console";
 import HinhAnhSanPham from "./components/HinhAnhSanPham";
 import DanhGiaSanPham from "./components/DanhGiaSanPham";
 import SaoXepHang from "../utils/SaoXepHang";
 import dinhDangSo from "../utils/DinhDangSo";
+import { useCart } from "../../context/CartContext"; // <-- 1. Import useCart
 
 const ChiTietSanPham: React.FC = () => {
-  const { maSach } = useParams(); //lấy mã sách
+  const { maSach } = useParams();
+
+  // Lấy hàm addToCart từ Context
+  const { addToCart } = useCart();
+
   let maSachNumber = 0;
   try {
     maSachNumber = parseInt(maSach + "");
-    if (Number.isNaN(maSachNumber)) {
-      maSachNumber = 0;
-    }
+    if (Number.isNaN(maSachNumber)) maSachNumber = 0;
   } catch (error) {
     maSachNumber = 0;
-    console.error("Error", error);
   }
+
   const [sach, setSach] = useState<SachModel | null>(null);
   const [dangTaiDuLieu, setDangTaiDuLieu] = useState(true);
   const [baoLoi, setBaoLoi] = useState(null);
-  const [soLuong, setSoLuong] = useState(1); // số lượng hàng ít nhát = 1
+  const [soLuong, setSoLuong] = useState(1);
 
   const tangSoLuong = () => {
     const soLuongTonKho = sach && sach.soLuong ? sach.soLuong : 0;
     if (soLuong < soLuongTonKho) setSoLuong(soLuong + 1);
   };
+
   const giamSoLuong = () => {
     if (soLuong >= 2) {
       setSoLuong(soLuong - 1);
     }
   };
+
   const handleSoLuongChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const soLuongMoi = parseInt(event.target.value);
     const soLuongTonKho = sach && sach.soLuong ? sach.soLuong : 0;
@@ -42,10 +45,25 @@ const ChiTietSanPham: React.FC = () => {
       setSoLuong(soLuongMoi);
     }
   };
-  // xử lý sau
-  const handleMuaNgay = () => {};
-  const handleThemVaoGioHang = () => {};
 
+  const handleMuaNgay = () => {
+    // Xử lý sau
+  };
+
+  // 2. Hàm xử lý thêm vào giỏ hàng
+  const handleThemVaoGioHang = () => {
+    if (sach) {
+      addToCart({
+        maSach: sach.maSach,
+        tenSach: sach.tenSach || "",
+        giaBan: sach.giaBan || 0,
+        soLuong: soLuong,
+      });
+      alert("Đã thêm vào giỏ hàng thành công!");
+    }
+  };
+
+  // 3. useEffect lấy dữ liệu sách (Nằm độc lập, không lồng vào hàm khác)
   useEffect(() => {
     laySachTheoMaSach(maSachNumber)
       .then((sach) => {
@@ -56,35 +74,37 @@ const ChiTietSanPham: React.FC = () => {
         setBaoLoi(error.message);
         setDangTaiDuLieu(false);
       });
-  }, [maSach]);
+  }, [maSachNumber]);
+
   if (dangTaiDuLieu) {
     return (
-      <div>
-        <h1>Đang tải dữ liệu</h1>
+      <div className="container mt-5">
+        <h1>Đang tải dữ liệu...</h1>
       </div>
     );
   }
 
   if (baoLoi) {
     return (
-      <div>
-        <h1>Gặp lỗi : {baoLoi}</h1>
+      <div className="container mt-5">
+        <h1>Gặp lỗi: {baoLoi}</h1>
       </div>
     );
   }
+
   if (!sach) {
     return (
-      <div>
-        <h1>Sách không tồn tại </h1>
+      <div className="container mt-5">
+        <h1>Sách không tồn tại</h1>
       </div>
     );
   }
+
   return (
     <div className="container">
-      <div className="row mt-4 mb-4 ">
+      <div className="row mt-4 mb-4">
         <div className="col-4">
           <HinhAnhSanPham maSach={maSachNumber} />
-          {sach.maSach}
         </div>
         <div className="col-8">
           <div className="row">
@@ -98,7 +118,6 @@ const ChiTietSanPham: React.FC = () => {
                   <span className="text-muted text-decoration-line-through me-2">
                     {dinhDangSo(sach.giaNiemYet)}đ
                   </span>
-
                   <span className="text-danger fw-bold fs-4">
                     {sach.giaBan?.toLocaleString()}đ
                   </span>
@@ -106,9 +125,9 @@ const ChiTietSanPham: React.FC = () => {
               </h4>
               <hr />
               <div dangerouslySetInnerHTML={{ __html: sach.moTa + "" }}></div>
-
               <hr />
             </div>
+
             <div className="col-4">
               <div>
                 <div className="mb-2">Số lượng</div>
@@ -124,7 +143,7 @@ const ChiTietSanPham: React.FC = () => {
                     type="number"
                     value={soLuong}
                     min={1}
-                    onChange={handleSoLuongChange} // hmaf xử lý khi nhập vao từ bàn phím
+                    onChange={handleSoLuongChange}
                   />
                   <button
                     className="btn-outline-secondary ms-2"
@@ -133,21 +152,23 @@ const ChiTietSanPham: React.FC = () => {
                     +
                   </button>
                 </div>
+
                 {sach.giaBan && (
-                  <div className=" mt-2" text-center>
+                  <div className="mt-2 text-center">
                     Số tiền tạm tính <br />
                     <h4>{dinhDangSo(soLuong * sach.giaBan)} đ</h4>
                   </div>
                 )}
+
                 <div className="d-grid gap-2">
-                  {" "}
                   <button
                     type="button"
                     className="btn btn-danger mt-3"
                     onClick={handleMuaNgay}
                   >
                     Mua Ngay
-                  </button>{" "}
+                  </button>
+                  {/* 4. Gắn hàm vào nút bấm */}
                   <button
                     type="button"
                     className="btn btn-outline-secondary mt-2"
@@ -161,8 +182,9 @@ const ChiTietSanPham: React.FC = () => {
           </div>
         </div>
       </div>
-      <div className="row mt-4 mb-4 ">
-        Phần Review
+
+      <div className="row mt-4 mb-4">
+        <h3>Đánh giá sản phẩm</h3>
         <DanhGiaSanPham maSach={maSachNumber} />
       </div>
     </div>
